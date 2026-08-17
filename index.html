@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#7e1715">
+<title>剪见漳浦｜动态共剪版</title>
+<link rel="icon" href="assets/icon.png">
+<style>
+:root{--paper:#f3e8d7;--red:#8e201b;--red2:#b73228;--gold:#d7b46f;--ink:#1c2d38}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;background:#101820;font-family:"Songti SC","STSong","Noto Serif CJK SC","Microsoft YaHei",serif}
+button{font:inherit}
+.app{height:100dvh;aspect-ratio:941/1672;max-width:100vw;margin:auto;position:relative;overflow:hidden;background:var(--paper);box-shadow:0 0 55px #000a;isolation:isolate}
+.screen{position:absolute;inset:0;opacity:0;visibility:hidden;transform:translateX(5%) scale(.99);transition:.45s ease;overflow:hidden;background:var(--paper)}
+.screen.active{opacity:1;visibility:visible;transform:none;z-index:10}
+.bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;user-select:none}
+.tap{position:absolute;z-index:35;border:0;background:transparent;cursor:pointer;touch-action:manipulation}
+.tap:focus-visible{outline:3px solid #f2d184;outline-offset:3px}
+.tap:active{transform:scale(.94)}
+.toast{position:absolute;z-index:100;left:50%;bottom:9%;transform:translateX(-50%);opacity:0;pointer-events:none;min-width:42%;max-width:86%;padding:10px 18px;border-radius:999px;background:#671411ee;color:#fff7e7;border:1px solid #e4bf77;text-align:center;letter-spacing:.08em;box-shadow:0 10px 30px #3a0b0a66}
+.toast.show{animation:toast .26s ease both}
+@keyframes toast{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes pulse{0%,100%{transform:scale(.96);opacity:.45}50%{transform:scale(1.05);opacity:1}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+@keyframes reveal{from{clip-path:circle(0 at 50% 50%);filter:blur(4px)}to{clip-path:circle(80% at 50% 50%);filter:none}}
+@keyframes shimmer{from{background-position:180% 0}to{background-position:-80% 0}}
+@keyframes confetti{0%{opacity:0;transform:translate(0,0) rotate(0)}20%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(280deg)}}
+
+/* cover */
+#openBtn{left:27%;top:84.3%;width:46%;height:7%;border-radius:30px}
+.cover-pulse{position:absolute;z-index:28;left:27%;top:84.3%;width:46%;height:7%;border:2px solid #f0d08d;border-radius:30px;pointer-events:none;animation:pulse 2s ease-in-out infinite}
+
+/* home */
+#heroTap{left:9%;top:8%;width:82%;height:50%;border-radius:50%}
+.quick{width:22%;height:11%;border-radius:50%}
+#q0{left:2%;top:56%}#q1{left:27%;top:56%}#q2{left:52%;top:56%}#q3{left:76%;top:56%}
+#q4{left:14%;top:70%}#q5{left:39%;top:70%}#q6{left:64%;top:70%}
+.nav{bottom:0;width:20%;height:11%}
+#n0{left:0}#n1{left:20%}#n2{left:40%}#n3{left:60%}#n4{left:80%}
+
+/* gallery */
+#galleryBack{left:1.5%;top:1.6%;width:12.5%;height:8.5%;border-radius:50%}
+.pattern{width:21%;height:14%;border-radius:50%}
+.pattern.selected::before{content:"✓";position:absolute;right:4%;top:2%;width:30%;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:#8e1d19;color:#fff9e4;border:2px solid #e5c47e;font-weight:700;box-shadow:0 4px 12px #4f0c0c77}
+.r0{top:13.5%}.r1{top:29.4%}.r2{top:45.2%}.r3{top:61.1%}.r4{top:76.9%}
+.c0{left:4%}.c1{left:28%}.c2{left:52%}.c3{left:76%}
+.selection-bar{position:absolute;z-index:30;left:15%;bottom:1.3%;width:70%;height:6%;border-radius:30px;background:#7e1715e8;border:1px solid #dfbd75;box-shadow:0 8px 25px #4a0e0d66;color:#fff7e4;display:flex;align-items:center;justify-content:center;gap:10px}
+.selection-bar strong{font-size:clamp(14px,3.7vw,20px);letter-spacing:.12em}
+.selection-count{display:inline-grid;place-items:center;min-width:26px;height:26px;padding:0 7px;border-radius:20px;background:#f6e8d0;color:#8c1e1a;font-weight:800}
+
+/* create */
+.step-dot{position:absolute;z-index:35;top:21.1%;width:2.4%;aspect-ratio:1;border-radius:50%;background:#c9a86e;opacity:.28;box-shadow:0 0 0 3px #fff8e3aa;transition:.3s;pointer-events:none}
+.step-dot.active{background:#a91e1b;opacity:1;box-shadow:0 0 0 4px #f3d696,0 0 16px #a51c18aa;animation:pulse 1.65s ease-in-out infinite}
+#d0{left:21.1%}#d1{left:38.3%}#d2{left:55.4%}#d3{left:72.3%}
+#createStage{position:absolute;z-index:25;left:8%;top:25.2%;width:84%;height:43%;border-radius:22%;overflow:hidden;pointer-events:none}
+.stage-paper{position:absolute;inset:3%;background:linear-gradient(145deg,#8d1b18,#c04436);opacity:0;transform:rotate(45deg) scale(.2);transition:.65s cubic-bezier(.2,.8,.2,1);box-shadow:0 18px 40px #4d0c0b77}
+#createStage.fold .stage-paper{opacity:.88;transform:rotate(45deg) scale(.64)}
+.trace{position:absolute;inset:5%;width:90%;height:90%;opacity:0}
+.trace path{fill:none;stroke:#fff8db;stroke-width:2;stroke-dasharray:1300;stroke-dashoffset:1300;stroke-linecap:round;filter:drop-shadow(0 0 2px #fff)}
+#createStage.trace .trace{opacity:1}
+#createStage.trace .trace path{animation:draw 2.2s linear forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+.cut-light{position:absolute;inset:4%;opacity:0;background:linear-gradient(110deg,transparent 30%,#fff9 47%,transparent 62%);background-size:230% 100%;mix-blend-mode:screen}
+#createStage.cut .cut-light{opacity:1;animation:shimmer 1s linear infinite}
+.stage-motifs{position:absolute;inset:7%;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:9px;opacity:0;transform:scale(.75);transition:.55s}
+#createStage.reveal .stage-motifs{opacity:1;transform:none;animation:reveal .9s ease both}
+.stage-motifs img{width:30%;aspect-ratio:1;object-fit:cover;border-radius:50%;border:4px solid #9e211d;box-shadow:0 9px 25px #4e0e0d66;background:#f4e6d2}
+.chosen-strip{position:absolute;z-index:38;left:12%;bottom:13%;width:76%;height:8%;display:flex;justify-content:center;align-items:center;gap:1.8%}
+.chosen-strip img{width:14%;aspect-ratio:1;border-radius:50%;object-fit:cover;border:3px solid transparent;box-shadow:0 5px 12px #4d1d1060;transition:.25s;background:#f2e4ce}
+.chosen-strip img.on{border-color:#a51f1b;transform:translateY(-5px) scale(1.06);box-shadow:0 0 0 3px #f4d28c,0 10px 20px #54110f66}
+.step-label{position:absolute;z-index:40;left:50%;bottom:8.4%;transform:translateX(-50%);padding:7px 18px;border-radius:999px;background:#7d1714e9;color:#fff5df;border:1px solid #dfbd76;letter-spacing:.2em;min-width:25%;text-align:center;pointer-events:none}
+#prevStep{left:12%;bottom:1.9%;width:20%;height:9%;border-radius:50%}
+#mainStep{left:38%;bottom:1%;width:24%;height:11%;border-radius:50%}
+#nextStep{right:12%;bottom:1.9%;width:20%;height:9%;border-radius:50%}
+.arrow-pulse{position:absolute;z-index:31;bottom:3.2%;width:8%;aspect-ratio:1;border-radius:50%;border:2px solid #b7221e66;pointer-events:none;animation:pulse 2s ease-in-out infinite}
+#apL{left:20%}#apR{right:20%}
+
+/* result */
+.result-screen{background:
+  radial-gradient(circle at 50% 18%,#fff9,transparent 34%),
+  linear-gradient(#f5ead9,#eee0ca)}
+.result-head{
+  position:absolute;z-index:20;left:9%;top:3.2%;width:82%;
+  min-height:8.8%;padding:10px 34px 9px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  border-radius:16px;
+  background:linear-gradient(180deg,#fffaf0ee,#f5e5cdee);
+  border-top:2px solid #d7ae61;border-bottom:2px solid #d7ae61;
+  box-shadow:0 9px 24px #5c261825;
+  text-align:center;
+}
+.result-head::before,.result-head::after{
+  content:"◆";position:absolute;top:50%;transform:translateY(-50%);
+  color:#a52a24;font-size:clamp(10px,2.7vw,15px);
+}
+.result-head::before{left:13px}
+.result-head::after{right:13px}
+.result-head-main{
+  display:block;color:#8d211d;font-weight:800;
+  font-size:clamp(20px,5.2vw,31px);letter-spacing:.13em;line-height:1.2;
+  text-shadow:0 1px 0 #fff;
+}
+.result-head-sub{
+  display:block;margin-top:5px;color:#aa7442;
+  font-size:clamp(10px,2.6vw,15px);letter-spacing:.18em;line-height:1.15;
+}
+.poster-wrap{position:absolute;z-index:20;left:5%;top:14.6%;width:90%;height:auto;aspect-ratio:1/1;border-radius:26px;overflow:hidden;border:2px solid #d6b16a;box-shadow:0 20px 45px #57231c44;background:#efe0cb}
+#posterCanvas{width:100%;height:100%;display:block}
+.result-actions{position:absolute;z-index:32;left:5%;right:5%;bottom:4%;display:grid;grid-template-columns:repeat(4,1fr);gap:2.5%}
+.action-btn{border:1px solid #d5ae67;border-radius:18px;background:#8c1e1be8;color:#fff5e1;padding:12px 4px;box-shadow:0 8px 20px #4c0d0c55;font-size:clamp(12px,3.1vw,17px);letter-spacing:.08em}
+.action-btn:active{transform:scale(.95)}
+
+/* confetti */
+.confetti{position:absolute;z-index:90;width:9px;height:14px;border-radius:80% 20%;opacity:0}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <section class="screen active" id="s0">
+    <img class="bg" src="assets/cover.webp" alt="剪见漳浦开屏">
+    <button class="tap" id="openBtn" aria-label="一纸打开漳浦"></button>
+    <div class="cover-pulse"></div>
+  </section>
+
+  <section class="screen" id="s1">
+    <img class="bg" src="assets/home.webp" alt="剪见漳浦首页">
+    <button class="tap" id="heroTap" aria-label="触摸漳浦福剪"></button>
+    <button class="tap quick" id="q0" data-name="火山岛"></button>
+    <button class="tap quick" id="q1" data-name="古城楼"></button>
+    <button class="tap quick" id="q2" data-name="海浪纹"></button>
+    <button class="tap quick" id="q3" data-name="渔船"></button>
+    <button class="tap quick" id="q4" data-name="蝴蝶兰"></button>
+    <button class="tap quick" id="q5" data-name="河鲀"></button>
+    <button class="tap quick" id="q6" data-name="竹马戏"></button>
+    <button class="tap nav" id="n0"></button><button class="tap nav" id="n1"></button>
+    <button class="tap nav" id="n2"></button><button class="tap nav" id="n3"></button>
+    <button class="tap nav" id="n4"></button>
+  </section>
+
+  <section class="screen" id="s2">
+    <img class="bg" src="assets/gallery.webp" alt="漳浦剪纸纹样库">
+    <button class="tap" id="galleryBack" aria-label="返回首页"></button>
+    <div id="patternButtons"></div>
+    <button class="tap selection-bar" id="toCreate">
+      <strong>带着所选纹样去共剪</strong><span class="selection-count" id="selCount">4</span>
+    </button>
+  </section>
+
+  <section class="screen" id="s3">
+    <img class="bg" src="assets/create.webp" alt="模拟剪纸互动界面">
+    <i class="step-dot active" id="d0"></i><i class="step-dot" id="d1"></i>
+    <i class="step-dot" id="d2"></i><i class="step-dot" id="d3"></i>
+    <div id="createStage">
+      <div class="stage-paper"></div>
+      <svg class="trace" viewBox="0 0 500 500"><path d="M68 356c32-116 97-188 181-230 72-36 130-31 184-5-32 55-43 104-20 154 20 43 18 89-8 136-72 7-130 10-188-10-58-20-103-13-149-45zm72-77c34-39 70-78 94-126 31 26 52 57 61 94 34-16 69-23 111-18-19 49-46 87-83 113-52-25-101-44-183-63z"/></svg>
+      <div class="cut-light"></div>
+      <div class="stage-motifs" id="stageMotifs"></div>
+    </div>
+    <div class="chosen-strip" id="chosenStrip"></div>
+    <div class="step-label" id="stepLabel">折纸</div>
+    <button class="tap" id="prevStep" aria-label="上一步或返回"></button>
+    <button class="tap" id="mainStep" aria-label="执行当前步骤"></button>
+    <button class="tap" id="nextStep" aria-label="下一步"></button>
+    <i class="arrow-pulse" id="apL"></i><i class="arrow-pulse" id="apR"></i>
+  </section>
+
+  <section class="screen result-screen" id="s4">
+    <div class="result-head">
+      <span class="result-head-main">山海入剪 · 福韵成章</span>
+      <span class="result-head-sub">漳浦非遗剪纸数字作品</span>
+    </div>
+    <div class="poster-wrap"><canvas id="posterCanvas" width="1600" height="1600"></canvas></div>
+    <div class="result-actions">
+      <button class="action-btn" id="saveBtn">保存海报</button>
+      <button class="action-btn" id="shareBtn">分享作品</button>
+      <button class="action-btn" id="redoBtn">再做一张</button>
+      <button class="action-btn" id="homeBtn">回到首页</button>
+    </div>
+  </section>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+const PATTERNS = [{"name": "火山岛", "src": "assets/motifs_fused/volcano.png"}, {"name": "古城楼", "src": "assets/motifs_fused/castle.png"}, {"name": "海浪纹", "src": "assets/motifs_fused/wave.png"}, {"name": "渔船", "src": "assets/motifs_fused/fishing_boat.png"}, {"name": "蝴蝶兰", "src": "assets/motifs_fused/orchid.png"}, {"name": "河鲀", "src": "assets/motifs_fused/pufferfish.png"}, {"name": "竹马戏", "src": "assets/motifs_fused/bamboo_horse.png"}, {"name": "祥云", "src": "assets/motifs_fused/cloud.png"}, {"name": "牡丹", "src": "assets/motifs_fused/peony.png"}, {"name": "石榴", "src": "assets/motifs_fused/pomegranate.png"}, {"name": "福字纹", "src": "assets/motifs_fused/fortune.png"}, {"name": "花窗", "src": "assets/motifs_fused/lattice_flower.png"}, {"name": "梅花", "src": "assets/motifs_fused/plum.png"}, {"name": "帆船", "src": "assets/motifs_fused/junk_boat.png"}, {"name": "灯笼", "src": "assets/motifs_fused/lantern.png"}, {"name": "竹子", "src": "assets/motifs_fused/bamboo.png"}, {"name": "海龙", "src": "assets/motifs_fused/sea_dragon.png"}, {"name": "团花", "src": "assets/motifs_fused/round_flower.png"}, {"name": "锦鲤", "src": "assets/motifs_fused/koi.png"}, {"name": "窗棂", "src": "assets/motifs_fused/window_lattice.png"}];
+
+const FIXED_WORKS = [
+  {
+    id:'shanhai_jinxiu', src:'assets/fixed_works/01_shanhai_jinxiu.webp',
+    weights:{'火山岛':7,'蝴蝶兰':7,'牡丹':6,'祥云':4,'古城楼':3,'渔船':3,'河鲀':3,'海浪纹':3,'梅花':2}
+  },
+  {
+    id:'folk_tide', src:'assets/fixed_works/02_folk_tide.webp',
+    weights:{'竹马戏':8,'火山岛':5,'河鲀':5,'渔船':5,'古城楼':4,'海浪纹':4,'牡丹':3,'竹子':3,'祥云':2}
+  },
+  {
+    id:'flower_city', src:'assets/fixed_works/03_flower_city.webp',
+    weights:{'牡丹':8,'蝴蝶兰':6,'梅花':6,'古城楼':5,'海浪纹':4,'渔船':3,'祥云':3,'花窗':2}
+  },
+  {
+    id:'zhangpu_impression', src:'assets/fixed_works/04_zhangpu_impression.webp',
+    weights:{'竹马戏':8,'灯笼':7,'花窗':7,'窗棂':7,'古城楼':6,'福字纹':5,'河鲀':4,'海浪纹':3,'祥云':3}
+  },
+  {
+    id:'ocean_harvest', src:'assets/fixed_works/05_ocean_harvest.webp',
+    weights:{'河鲀':8,'渔船':7,'海浪纹':7,'古城楼':5,'蝴蝶兰':5,'竹子':5,'火山岛':4,'牡丹':3,'帆船':6,'锦鲤':5,'海龙':5}
+  },
+  {
+    id:'folk_blessing', src:'assets/fixed_works/06_folk_blessing.webp',
+    weights:{'竹马戏':7,'河鲀':7,'渔船':6,'古城楼':6,'蝴蝶兰':6,'竹子':5,'牡丹':5,'祥云':4,'海浪纹':5,'灯笼':3}
+  }
+];
+
+(() => {
+  const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+  const screens=$$('.screen'), toast=$('#toast');
+  const pmap=Object.fromEntries(PATTERNS.map(p=>[p.name,p]));
+  let current=0;
+  let selected=['火山岛','古城楼','蝴蝶兰','河鲀'];
+  let step=0;
+  const stepNames=['折纸','描样','剪刻','展开'];
+  const imgs={};
+  const fixedWorkImgs={};
+  let matchedWorkId=null;
+  const RESULT_HD=Object.fromEntries(PATTERNS.map(p=>[p.name,p.src.replace('motifs_fused','motifs_clean')]));
+
+  function say(t){
+    toast.textContent=t;toast.classList.remove('show');void toast.offsetWidth;toast.classList.add('show');
+    clearTimeout(say.t);say.t=setTimeout(()=>toast.classList.remove('show'),1500);
+  }
+  function go(n){
+    screens.forEach((s,i)=>s.classList.toggle('active',i===n));current=n;location.hash='s'+n;
+    if(n===2)syncGallery();
+    if(n===3){resetSteps();renderChosen();}
+    if(n===4){renderPoster();burst(24);}
+  }
+  function home(reset=false){
+    if(reset){selected=['火山岛','古城楼','蝴蝶兰','河鲀'];step=0}
+    go(1);say(reset?'已重新开始':'已回到首页');
+  }
+  function burst(n=18){
+    const host=screens[current];
+    for(let i=0;i<n;i++){
+      const x=document.createElement('i');x.className='confetti';
+      x.style.left=(45+Math.random()*10)+'%';x.style.top=(42+Math.random()*18)+'%';
+      x.style.background=Math.random()>.35?'#a82721':'#d7b56e';
+      x.style.setProperty('--dx',(-190+Math.random()*380)+'px');
+      x.style.setProperty('--dy',(-250+Math.random()*430)+'px');
+      x.style.animation=`confetti ${.9+Math.random()*.8}s ease-out forwards`;
+      host.appendChild(x);setTimeout(()=>x.remove(),1900);
+    }
+  }
+
+  // Gallery buttons
+  const holder=$('#patternButtons');
+  PATTERNS.forEach((p,i)=>{
+    const b=document.createElement('button');
+    b.className=`tap pattern r${Math.floor(i/4)} c${i%4}`;
+    b.dataset.name=p.name;b.setAttribute('aria-label',p.name);
+    b.addEventListener('click',()=>togglePattern(p.name));
+    holder.appendChild(b);
+  });
+  function togglePattern(name){
+    const i=selected.indexOf(name);
+    if(i>=0){
+      if(selected.length===1){say('至少保留一个纹样');return}
+      selected.splice(i,1);say('已移除 · '+name);
+    }else{
+      if(selected.length>=6){say('最多选择六个纹样');return}
+      selected.push(name);say('已选择 · '+name);
+    }
+    syncGallery();renderChosen();
+  }
+  function syncGallery(){
+    $$('.pattern').forEach(b=>b.classList.toggle('selected',selected.includes(b.dataset.name)));
+    $('#selCount').textContent=selected.length;
+  }
+
+  // Create stage
+  function resetSteps(){
+    step=0;updateStep();
+  }
+  function updateStep(){
+    const stage=$('#createStage');
+    stage.className=step===0?'':step===1?'fold':step===2?'trace':step===3?'cut':'reveal';
+    $$('.step-dot').forEach((d,i)=>d.classList.toggle('active',i===Math.min(step,3)));
+    $('#stepLabel').textContent=step<4?stepNames[step]:'完成';
+    $('#apL').style.opacity=step===0?'.35':'1';
+  }
+  function forward(){
+    if(step<4){step++;updateStep();if(step===4){burst(18);setTimeout(()=>go(4),950)}}
+  }
+  function backward(){
+    if(step>0){step--;updateStep();say(stepNames[step])}
+    else go(2);
+  }
+  function renderChosen(){
+    const strip=$('#chosenStrip'), stage=$('#stageMotifs');
+    strip.innerHTML='';stage.innerHTML='';
+    selected.slice(0,6).forEach((name,i)=>{
+      const p=pmap[name];
+      const im=document.createElement('img');im.src=p.src;im.alt=name;im.className='on';
+      im.title=name;im.addEventListener('click',()=>togglePattern(name));strip.appendChild(im);
+      const big=document.createElement('img');big.src=p.src;big.alt=name;stage.appendChild(big);
+    });
+  }
+
+  // Fixed boutique artwork matching: selected elements determine which polished work appears.
+  function selectionSignature(){
+    return [...selected].sort().join('|');
+  }
+
+  function stableHash(text){
+    let h=2166136261;
+    for(let i=0;i<text.length;i++){
+      h^=text.charCodeAt(i);
+      h=Math.imul(h,16777619);
+    }
+    return h>>>0;
+  }
+
+  function scoreWork(work){
+    let score=0;
+    let covered=0;
+    selected.forEach(name=>{
+      const w=work.weights[name]||0;
+      score+=w;
+      if(w>0) covered++;
+    });
+    // Reward works that cover most of the user's selection.
+    score += covered*2.4;
+    score += covered===selected.length ? 3.5 : 0;
+    return score;
+  }
+
+  function chooseFixedWork(){
+    const scored=FIXED_WORKS.map(work=>({work,score:scoreWork(work)}));
+    const best=Math.max(...scored.map(x=>x.score));
+    const candidates=scored.filter(x=>Math.abs(x.score-best)<0.001);
+    const pick=candidates[stableHash(selectionSignature())%candidates.length].work;
+    matchedWorkId=pick.id;
+    return pick;
+  }
+
+  async function loadFixedWork(work){
+    if(fixedWorkImgs[work.id]) return fixedWorkImgs[work.id];
+    return await new Promise(resolve=>{
+      const im=new Image();
+      im.onload=()=>{fixedWorkImgs[work.id]=im;resolve(im)};
+      im.onerror=()=>resolve(null);
+      im.src=work.src;
+    });
+  }
+
+  async function renderPoster(){
+    const cv=$('#posterCanvas'),ctx=cv.getContext('2d'),W=cv.width,H=cv.height;
+    ctx.clearRect(0,0,W,H);
+    ctx.imageSmoothingEnabled=true;
+    ctx.imageSmoothingQuality='high';
+
+    const work=chooseFixedWork();
+    const art=await loadFixedWork(work);
+    ctx.fillStyle='#f2e3cb';
+    ctx.fillRect(0,0,W,H);
+    if(!art) return;
+
+    const ratio=Math.max(W/art.width,H/art.height);
+    const dw=art.width*ratio, dh=art.height*ratio;
+    ctx.drawImage(art,(W-dw)/2,(H-dh)/2,dw,dh);
+  }
+
+  function savePoster(){
+
+
+
+    renderPoster().then(()=>{
+      const a=document.createElement('a');a.download='剪见漳浦_精品匹配作品.png';a.href=$('#posterCanvas').toDataURL('image/png');a.click();say('专属海报已保存');
+    });
+  }
+  async function sharePoster(){
+    await renderPoster();
+    $('#posterCanvas').toBlob(async blob=>{
+      try{
+        const file=new File([blob],'剪见漳浦_精品匹配作品.png',{type:'image/png'});
+        if(navigator.share&&navigator.canShare?.({files:[file]})) await navigator.share({title:'剪见漳浦',text:'我的专属漳浦福剪',files:[file]});
+        else {await navigator.clipboard?.writeText('剪见漳浦｜我的专属漳浦福剪');say('分享文案已复制')}
+      }catch(e){say('可保存海报后分享')}
+    },'image/png');
+  }
+
+  // Events
+  $('#openBtn').addEventListener('click',()=>go(1));
+  $('#heroTap').addEventListener('click',()=>{burst(12);say('山海入纸 · 福韵相生')});
+  $$('.quick').forEach(b=>b.addEventListener('click',()=>{selected=[b.dataset.name];go(2)}));
+  $('#n0').addEventListener('click',()=>go(1));$('#n1').addEventListener('click',()=>go(2));
+  $('#n2').addEventListener('click',()=>go(3));$('#n3').addEventListener('click',()=>go(4));
+  $('#n4').addEventListener('click',()=>say(`已收藏 ${selected.length} 个纹样`));
+  $('#galleryBack').addEventListener('click',()=>go(1));
+  $('#toCreate').addEventListener('click',()=>go(3));
+  $('#prevStep').addEventListener('click',backward);$('#mainStep').addEventListener('click',forward);$('#nextStep').addEventListener('click',forward);
+  $('#homeBtn').addEventListener('click',()=>home(true));
+  $('#redoBtn').addEventListener('click',()=>go(2));$('#saveBtn').addEventListener('click',savePoster);$('#shareBtn').addEventListener('click',sharePoster);
+
+  // Swipe right returns one level.
+  let sx=0,sy=0;
+  $('#app').addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY},{passive:true});
+  $('#app').addEventListener('touchend',e=>{
+    const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
+    if(dx>80&&Math.abs(dy)<60){if(current===2)go(1);else if(current===3)backward();else if(current===4)go(3)}
+  },{passive:true});
+
+  syncGallery();renderChosen();
+  const m=(location.hash||'#s0').match(/s([0-4])/);if(m)go(+m[1]);
+})();
+</script>
+</body>
+</html>
